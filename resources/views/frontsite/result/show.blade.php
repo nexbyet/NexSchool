@@ -20,10 +20,11 @@
             <div class="text-center text-gray-500 py-8">Result data not found.</div>
         @else
             <div class="grid grid-cols-2 gap-3 mb-6 text-sm">
-                <div><span class="font-semibold text-gray-600">નામ:</span> {{ $r['name'] }}</div>
-                <div><span class="font-semibold text-gray-600">GR નંબર:</span> {{ $r['gr_number'] }}</div>
-                <div><span class="font-semibold text-gray-600">ધોરણ-વર્ગ:</span> {{ $stdName ?? '' }}-{{ $clsName ?? '' }}</div>
-                <div><span class="font-semibold text-gray-600">સત્ર:</span> {{ $semText }}</div>
+                <div><span class="font-semibold text-gray-600">નામ:</span> <strong>{{ $r['name'] }}</strong></div>
+                <div><span class="font-semibold text-gray-600">GR નંબર:</span> <strong>{{ $r['gr_number'] }}</strong></div>
+                <div><span class="font-semibold text-gray-600">જન્મ તારીખ:</span> <strong>{{ $student->date_of_birth ? \Carbon\Carbon::parse($student->date_of_birth)->format('d/m/Y') : '—' }}</strong></div>
+                <div><span class="font-semibold text-gray-600">ધોરણ-વર્ગ:</span> <strong>{{ $stdName ?? '' }}-{{ $clsName ?? '' }}</strong></div>
+                <div><span class="font-semibold text-gray-600">સત્ર:</span> <strong>{{ $semText }}</strong></div>
             </div>
 
             <div class="overflow-x-auto">
@@ -35,7 +36,6 @@
                             <th class="px-3 py-2 text-center border-b border-gray-200">મેળવેલા</th>
                             <th class="px-3 py-2 text-center border-b border-gray-200">કુલ</th>
                             <th class="px-3 py-2 text-center border-b border-gray-200">ગ્રેડ</th>
-                            <th class="px-3 py-2 text-center border-b border-gray-200">પાસ/નાપાસ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -49,15 +49,6 @@
                                 <td class="px-3 py-2 text-center">{{ $s ? number_format($s['obtained'], 0) : '—' }}</td>
                                 <td class="px-3 py-2 text-center">{{ $s ? number_format($s['total'], 0) : '—' }}</td>
                                 <td class="px-3 py-2 text-center font-bold">{{ $s['grade'] ?? '—' }}</td>
-                                <td class="px-3 py-2 text-center">
-                                    @if (!$s)
-                                        <span class="text-gray-400">બાકી</span>
-                                    @elseif ($s['pass'])
-                                        <span class="text-emerald-700 font-bold">પાસ</span>
-                                    @else
-                                        <span class="text-red-600 font-bold">નાપાસ</span>
-                                    @endif
-                                </td>
                             </tr>
                         @endforeach
                         <tr class="bg-emerald-50 font-bold">
@@ -65,15 +56,7 @@
                             <td class="px-3 py-2 text-center">{{ $r['has_any'] ? number_format($r['obtained'], 0) : '—' }}</td>
                             <td class="px-3 py-2 text-center">{{ $r['has_any'] ? number_format($r['total_marks'], 0) : '—' }}</td>
                             <td class="px-3 py-2 text-center">{{ $r['grade'] ?? '—' }}</td>
-                            <td class="px-3 py-2 text-center">
-                                @if (!$r['has_all'])
-                                    <span class="text-gray-400">બાકી</span>
-                                @elseif ($r['pass'])
-                                    <span class="text-emerald-700">પાસ</span>
-                                @else
-                                    <span class="text-red-600">નાપાસ</span>
-                                @endif
-                            </td>
+                            
                         </tr>
                     </tbody>
                 </table>
@@ -96,7 +79,7 @@
                 </div>
             </div>
 
-            <p class="text-[10px] text-gray-400 mt-4 text-center">આ પરિણામ કમ્પ્યુટર દ્વારા જનરેટ થયેલ છે.</p>
+            <p class="text-[10px] text-gray-400 mt-4 text-center">{{ \App\Models\Setting::getValue('result_footer_note', 'આ પરિણામ કમ્પ્યુટર દ્વારા જનરેટ થયેલ છે.') }}</p>
         @endif
 
         <div class="mt-6 text-center no-print">

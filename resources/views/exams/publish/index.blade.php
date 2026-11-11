@@ -11,6 +11,34 @@
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+        <h2 class="text-base font-bold text-gray-900 mb-3">Result Notice (students ne /result page par dekhase)</h2>
+        <form id="notice-form" class="space-y-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Result Notice (students ne /result page par dekhase)</label>
+            <textarea id="result-notice" rows="2" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm" placeholder="દા.ત. ધોરણ 1 થી 8 ના result publish થઈ ગયા છે. GR number + DOB થી check karo.">{{ \App\Models\Setting::getValue('result_notice', '') }}</textarea>
+            <button type="button" onclick="saveNotice()" class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition">Notice Save</button>
+            <span id="notice-status" class="text-sm text-gray-500 ml-2"></span>
+        </form>
+
+        <form id="footernote-form" class="space-y-3 mt-4 pt-4 border-t border-gray-200">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Result Footer Note (marksheet par niche dekhase)</label>
+            <textarea id="result-footer-note" rows="2" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm" placeholder="દા.ત. આ પરિણામ કમ્પ્યુટર દ્વારા જનરેટ થયેલ છે.">{{ \App\Models\Setting::getValue('result_footer_note', 'આ પરિણામ કમ્પ્યુટર દ્વારા જનરેટ થયેલ છે.') }}</textarea>
+            <button type="button" onclick="saveFooterNote()" class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition">Footer Note Save</button>
+            <span id="footernote-status" class="text-sm text-gray-500 ml-2"></span>
+        </form>
+
+        <div class="mt-4 pt-4 border-t border-gray-200">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Default Semester (student result search page par)</label>
+            <select id="default-semester" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm">
+                <option value="both" {{ \App\Models\Setting::getValue('result_default_semester', 'both') === 'both' ? 'selected' : '' }}>બંને (વાર્ષિક)</option>
+                <option value="1" {{ \App\Models\Setting::getValue('result_default_semester', 'both') === '1' ? 'selected' : '' }}>સત્ર 1</option>
+                <option value="2" {{ \App\Models\Setting::getValue('result_default_semester', 'both') === '2' ? 'selected' : '' }}>સત્ર 2</option>
+            </select>
+            <button type="button" onclick="saveDefaultSemester()" class="mt-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition">Save</button>
+            <span id="defaultsem-status" class="text-sm text-gray-500 ml-2"></span>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">શૈક્ષણિક વર્ષ</label>
@@ -157,6 +185,90 @@
         .catch(function (err) {
             box.className = 'mt-4 rounded-xl px-4 py-3 text-sm bg-red-50 border border-red-200 text-red-700';
             box.innerHTML = '<i class="lni lni-ban-2 mr-1"></i> ' + (err.message || 'Error');
+        });
+    }
+
+    function saveFooterNote() {
+        var note = document.getElementById('result-footer-note').value;
+        var status = document.getElementById('footernote-status');
+        fetch('{{ route("exams.publish.footer-note") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ note: note })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            if (d.success) {
+                status.textContent = '✓ ' + d.message;
+                status.className = 'text-sm text-emerald-600 ml-2';
+            } else {
+                status.textContent = d.message || 'Error';
+                status.className = 'text-sm text-red-600 ml-2';
+            }
+        })
+        .catch(function (err) {
+            status.textContent = err.message || 'Error';
+            status.className = 'text-sm text-red-600 ml-2';
+        });
+    }
+
+    function saveDefaultSemester() {
+        var sem = document.getElementById('default-semester').value;
+        var status = document.getElementById('defaultsem-status');
+        fetch('{{ route("exams.publish.default-semester") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ semester: sem })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            if (d.success) {
+                status.textContent = '✓ ' + d.message;
+                status.className = 'text-sm text-emerald-600 ml-2';
+            } else {
+                status.textContent = d.message || 'Error';
+                status.className = 'text-sm text-red-600 ml-2';
+            }
+        })
+        .catch(function (err) {
+            status.textContent = err.message || 'Error';
+            status.className = 'text-sm text-red-600 ml-2';
+        });
+    }
+
+    function saveNotice() {
+        var notice = document.getElementById('result-notice').value;
+        var status = document.getElementById('notice-status');
+        fetch('{{ route("exams.publish.notice") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ notice: notice })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            if (d.success) {
+                status.textContent = '✓ ' + d.message;
+                status.className = 'text-sm text-emerald-600 ml-2';
+            } else {
+                status.textContent = d.message || 'Error';
+                status.className = 'text-sm text-red-600 ml-2';
+            }
+        })
+        .catch(function (err) {
+            status.textContent = err.message || 'Error';
+            status.className = 'text-sm text-red-600 ml-2';
         });
     }
 

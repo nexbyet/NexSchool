@@ -7,6 +7,7 @@ use App\Models\ExamMark;
 use App\Models\ExamPattern;
 use App\Models\ExamPatternApply;
 use App\Models\GradeScale;
+use App\Models\SchoolClass;
 use App\Models\Standard;
 use App\Models\Student;
 use Illuminate\Http\Request;
@@ -19,6 +20,51 @@ class ExamReportController extends Controller
         $standards = Standard::orderBy('sort_order')->get();
 
         return view('exams.reports.index', compact('academicYears', 'standards'));
+    }
+
+    // Admin: single-student result search + print (for departed/transferred students)
+    public function resultPrint(Request $request)
+    {
+        $academicYears = AcademicYear::orderBy('year', 'desc')->get();
+        $standards = Standard::orderBy('sort_order')->get();
+        $students = collect();
+        $report = null;
+        $student = null;
+        $stdName = '';
+        $clsName = '';
+        $school = \App\Models\SchoolSetting::find(1);
+        $semester = $request->input('semester', 'both');
+
+        if ($request->filled('academic_year_id') && $request->filled('standard_id') && $request->filled('school_class_id')) {
+            $students = Student::where('current_standard_id', $request->standard_id)
+                ->where('current_class_id', $request->school_class_id)
+                ->orderBy('full_name_gu')
+                ->get(['id', 'gr_number', 'full_name_gu', 'full_name_en', 'date_of_birth']);
+        }
+
+        if ($request->filled('student_id')) {
+            $student = Student::find($request->student_id);
+            if ($student) {
+                $std = Standard::find($student->current_standard_id);
+                $cls = SchoolClass::find($student->current_class_id);
+                $stdName = $std->name ?? '';
+                $clsName = $cls->name ?? '';
+                $report = $this->buildReport([
+                    'academic_year_id' => $request->academic_year_id,
+                    'standard_id' => $student->current_standard_id,
+                    'school_class_id' => $student->current_class_id,
+                    'semester' => $semester,
+                ]);
+                $report['rows'] = array_values(array_filter($report['rows'], function ($r) use ($student) {
+                    return (int) $r['id'] === (int) $student->id;
+                }));
+            }
+        }
+
+        return view('exams.result-print.index', compact(
+            'academicYears', 'standards', 'students', 'report', 'student',
+            'stdName', 'clsName', 'school', 'semester', 'request'
+        ));
     }
 
     public function report(Request $request)

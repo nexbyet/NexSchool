@@ -74,9 +74,9 @@
                 <i class="lni lni-printer text-sm"></i> પ્રિન્ટ
             </button>
         </div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-auto" style="max-height: 68vh;">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-auto relative" style="max-height: 68vh;">
             <table class="border-collapse text-sm whitespace-nowrap" style="min-width: 100%;">
-                <thead class="sticky top-0 z-10">
+                <thead class="sticky top-0 z-20">
                     <tr id="report-head-group" class="bg-violet-50"></tr>
                     <tr id="report-head" class="bg-gray-50"></tr>
                 </thead>
@@ -224,7 +224,7 @@
             subTotals[sid0] = (subTotals[sid0] || 0) + headCols[th0].converted;
         }
         // Group header: subject groups
-        var g = '<th rowspan="2" class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase bg-violet-50 border-b border-r border-gray-200 sticky left-0 z-20 min-w-[200px]">ક્રમ · <span class="cursor-pointer hover:text-violet-700" onclick="setSort(\'gr\')">GR' + sortArrow('gr') + '</span> · <span class="cursor-pointer hover:text-violet-700" onclick="setSort(\'name\')">નામ' + sortArrow('name') + '</span></th>';
+        var g = '<th rowspan="2" class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase bg-violet-50 border-b border-r border-gray-200 sticky left-0 z-30 min-w-[200px]">ક્રમ · <span class="cursor-pointer hover:text-violet-700" onclick="setSort(\'gr\')">GR' + sortArrow('gr') + '</span> · <span class="cursor-pointer hover:text-violet-700" onclick="setSort(\'name\')">નામ' + sortArrow('name') + '</span></th>';
         var subIdx = {};
         for (var s = 0; s < subjects.length; s++) {
             var nHeads = 0;
@@ -232,7 +232,7 @@
                 if (headCols[h].subject_id === subjects[s].id) nHeads++;
             }
             subIdx[subjects[s].id] = s;
-            g += '<th colspan="' + (nHeads + 2) + '" class="px-2 py-2 text-center font-bold text-violet-800 text-xs uppercase bg-violet-50 border-b border-l border-gray-200">' + subjects[s].name + '</th>';
+            g += '<th colspan="' + (nHeads + 1) + '" class="px-2 py-2 text-center font-bold text-violet-800 text-xs uppercase bg-violet-50 border-b border-l border-gray-200">' + subjects[s].name + '</th>';
         }
         g += '<th rowspan="2" class="px-3 py-3 text-center font-semibold text-gray-600 text-xs uppercase bg-violet-50 border-b border-gray-200 cursor-pointer hover:text-violet-700" onclick="setSort(\'total\')">કુલ' + sortArrow('total') + '</th>' +
             '<th rowspan="2" class="px-3 py-3 text-center font-semibold text-gray-600 text-xs uppercase bg-violet-50 border-b border-gray-200 cursor-pointer hover:text-violet-700" onclick="setSort(\'percent\')">ટકા' + sortArrow('percent') + '</th>' +
@@ -248,8 +248,7 @@
             h += '<th class="vcol px-1 py-2 text-center bg-gray-50 border-b border-gray-200" title="પેપર ' + Math.round(hc.total) + ' → ગણતરી ' + Math.round(hc.converted) + '"><div class="vhead font-semibold text-gray-600 text-[11px]">' + hc.head_name + '·S' + hc.semester + '</div><div class="font-bold text-gray-500 text-[10px] mt-1">' + Math.round(hc.converted) + '</div></th>';
             var isLastOfSub = hh + 1 >= headCols.length || headCols[hh + 1].subject_id !== hc.subject_id;
             if (isLastOfSub) {
-                h += '<th class="vcol px-1 py-2 text-center bg-emerald-50/60 border-b border-gray-200"><div class="vhead font-bold text-emerald-700 text-[11px]">કુલ / ' + Math.round(subTotals[hc.subject_id] || 0) + '</div></th>';
-                h += '<th class="px-2 py-2 text-center font-bold text-emerald-700 text-[11px] bg-emerald-50/60 border-b border-l border-gray-200">ગ્રેડ</th>';
+                h += '<th class="vcol px-1 py-2 text-center bg-emerald-50/60 border-b border-r-2 border-r-violet-300"><div class="vhead font-bold text-emerald-700 text-[11px]">કુલ / ' + Math.round(subTotals[hc.subject_id] || 0) + '</div></th>';
             }
         }
         document.getElementById('report-head').innerHTML = h;
@@ -260,7 +259,7 @@
             var r = list[i];
             var rowBg = !r.has_all ? 'bg-gray-50/50' : (r.pass ? '' : 'bg-red-50/50');
             b += '<tr class="hover:bg-violet-50/40 transition ' + rowBg + '">';
-            b += '<td class="px-3 py-2 bg-white border-r border-gray-100 sticky left-0 z-10"><span class="text-xs text-gray-400 mr-1">' + (i + 1) + '</span><span class="font-medium text-gray-900">' + (r.name || '') + '</span> <span class="text-[10px] text-gray-400 font-mono">GR:' + r.gr_number + '</span></td>';
+            b += '<td class="px-3 py-2 bg-white border-r border-gray-100 sticky left-0 z-20"><span class="text-xs text-gray-400 mr-1">' + (i + 1) + '</span><span class="font-medium text-gray-900">' + (r.name || '') + '</span> <span class="text-[10px] text-gray-400 font-mono">GR:' + r.gr_number + '</span></td>';
             for (var c = 0; c < headCols.length; c++) {
                 var v = r.cells[c]; // ganatari (converted) marks
                 var raw = v === null ? null : (headCols[c].converted > 0 ? (v * headCols[c].total / headCols[c].converted) : 0);
@@ -274,13 +273,12 @@
                     var si = subIdx[headCols[c].subject_id];
                     var sub = (si !== undefined && r.subs) ? r.subs[si] : null;
                     if (!sub) {
-                        b += '<td class="px-2 py-2 text-center text-gray-300">—</td><td class="px-2 py-2 text-center text-gray-300 border-l border-gray-100">—</td>';
+                        b += '<td class="px-2 py-2 text-center text-gray-300">—</td>';
                     } else {
                         var badge = sub.pass
                             ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">' + (sub.grade || '') + '</span>'
                             : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">' + (sub.grade || '') + '</span>';
-                        b += '<td class="px-2 py-2 text-center font-bold ' + (sub.pass ? 'text-gray-900' : 'text-red-600') + '">' + Math.round(sub.obtained) + '</td>';
-                        b += '<td class="px-2 py-2 text-center border-l border-gray-100">' + badge + '</td>';
+                        b += '<td class="px-2 py-2 text-center border-r-2 border-r-violet-200"><div class="font-bold ' + (sub.pass ? 'text-gray-900' : 'text-red-600') + '">' + Math.round(sub.obtained) + '</div><div class="mt-0.5">' + badge + '</div></td>';
                     }
                 }
             }
@@ -292,7 +290,7 @@
             b += '</tr>';
         }
         if (list.length === 0) {
-            b = '<tr><td colspan="' + (6 + headCols.length + subjects.length * 2) + '" class="px-4 py-12 text-center text-gray-400">કોઈ વિદ્યાર્થી નથી</td></tr>';
+            b = '<tr><td colspan="' + (6 + headCols.length + subjects.length * 1) + '" class="px-4 py-12 text-center text-gray-400">કોઈ વિદ્યાર્થી નથી</td></tr>';
         }
         document.getElementById('report-body').innerHTML = b;
     };

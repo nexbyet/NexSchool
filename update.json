@@ -1,6 +1,6 @@
 {
-    "version": "1.2.2",
-    "requires": "1.2.1",
+    "version": "1.2.3",
+    "requires": "1.2.2",
     "migrations": [
         "2026_10_29_120000_create_result_publications_table"
     ],

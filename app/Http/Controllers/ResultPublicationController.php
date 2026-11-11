@@ -21,6 +21,39 @@ class ResultPublicationController extends Controller
         return view('exams.publish.index', compact('academicYears', 'standards', 'publications'));
     }
 
+    public function saveNotice(Request $request)
+    {
+        $data = $request->validate([
+            'notice' => 'nullable|string|max:1000',
+        ]);
+
+        \App\Models\Setting::setValue('result_notice', $data['notice'] ?? '', 'result');
+
+        return response()->json(['success' => true, 'message' => 'Notice save thayu.']);
+    }
+
+    public function saveFooterNote(Request $request)
+    {
+        $data = $request->validate([
+            'note' => 'nullable|string|max:1000',
+        ]);
+
+        \App\Models\Setting::setValue('result_footer_note', $data['note'] ?? '', 'result');
+
+        return response()->json(['success' => true, 'message' => 'Footer note save thayu.']);
+    }
+
+    public function saveDefaultSemester(Request $request)
+    {
+        $data = $request->validate([
+            'semester' => 'required|in:1,2,both',
+        ]);
+
+        \App\Models\Setting::setValue('result_default_semester', $data['semester'], 'result');
+
+        return response()->json(['success' => true, 'message' => 'Default semester save thayu.']);
+    }
+
     public function classes(Standard $standard)
     {
         return response()->json($standard->classes()->orderBy('name')->get(['id', 'name', 'standard_id'])->map(function ($c) use ($standard) {

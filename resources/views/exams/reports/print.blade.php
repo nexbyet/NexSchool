@@ -66,7 +66,7 @@
             <th rowspan="2">GR</th>
             <th rowspan="2">નામ</th>
             @foreach($subjects as $s)
-            <th colspan="{{ $subHeadCounts[$s['id']] + 2 }}">{{ $s['name'] }}</th>
+            <th colspan="{{ $subHeadCounts[$s['id']] + 1 }}">{{ $s['name'] }}</th>
             @endforeach
             <th rowspan="2" class="vcol"><div class="vhead">કુલ</div></th>
             <th rowspan="2">ટકા</th>
@@ -81,7 +81,6 @@
             <th class="vcol"><div class="vhead">{{ $hc['head_name'] }}·S{{ $hc['semester'] }}</div><div>{{ number_format($hc['converted'], 0) }}</div></th>
             @if($hci + 1 >= count($head_cols) || $head_cols[$hci + 1]['subject_id'] != $hc['subject_id'])
             <th class="vcol"><div class="vhead">કુલ / {{ number_format($subTotals[$hc['subject_id']] ?? 0, 0) }}</div></th>
-            <th>ગ્રેડ</th>
             @endif
             @endfor
         </tr>
@@ -109,8 +108,7 @@
                     }
                     $sub = ($si !== null && isset($r['subs'][$si])) ? $r['subs'][$si] : null;
                 @endphp
-                <td style="text-align:center;font-weight:bold;">@if(!$sub) — @else {{ number_format($sub['obtained'], 0) }} @endif</td>
-                <td style="text-align:center;font-weight:bold;">@if(!$sub) — @else {{ $sub['grade'] ?? '' }} @endif</td>
+                <td style="text-align:center;font-weight:bold;border-right:2px solid #c4b5fd;">@if(!$sub) — @else {{ number_format($sub['obtained'], 0) }}<br><span style="font-size:9px;">{{ $sub['grade'] ?? '' }}</span> @endif</td>
             @endif
             @endforeach
             <td style="text-align:center;font-weight:bold;">@if($r['has_any']) {{ number_format($r['obtained'], 0) }} / {{ number_format($r['total_marks'], 0) }} @else — @endif</td>

@@ -355,6 +355,9 @@ Route::middleware('auth')->group(function () {
         Route::post('reports/data', [ExamReportController::class, 'report'])->name('reports.data');
         Route::get('reports/print', [ExamReportController::class, 'print'])->name('reports.print');
 
+        // Admin: single-student result search + print (for departed/transferred students)
+        Route::get('result-print', [ExamReportController::class, 'resultPrint'])->name('result-print.index');
+
         // Grade Management
         Route::get('grades', [GradeController::class, 'index'])->name('grades.index');
         Route::post('grades', [GradeController::class, 'store'])->name('grades.store');
@@ -368,6 +371,9 @@ Route::middleware('auth')->group(function () {
             Route::get('publish/classes/{standard}', [ResultPublicationController::class, 'classes'])->name('publish.classes');
             Route::post('publish', [ResultPublicationController::class, 'publish'])->name('publish.publish');
             Route::post('publish/unpublish', [ResultPublicationController::class, 'unpublish'])->name('publish.unpublish');
+            Route::post('publish/notice', [ResultPublicationController::class, 'saveNotice'])->name('publish.notice');
+            Route::post('publish/footer-note', [ResultPublicationController::class, 'saveFooterNote'])->name('publish.footer-note');
+            Route::post('publish/default-semester', [ResultPublicationController::class, 'saveDefaultSemester'])->name('publish.default-semester');
         });
     });
 
