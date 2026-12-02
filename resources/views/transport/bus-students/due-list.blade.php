@@ -10,7 +10,12 @@
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <form method="GET" action="{{ route('transport.bus-students.due-list') }}" class="flex items-center gap-3">
+        <form method="GET" action="{{ route('transport.bus-students.due-list') }}" class="flex flex-wrap items-center gap-3">
+            <select name="academic_year_id" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
+                @foreach($academicYears as $y)
+                <option value="{{ $y->id }}" {{ (int) $yearId === (int) $y->id ? 'selected' : '' }}>{{ $y->year }}{{ $y->is_active ? ' (ચાલુ)' : '' }}</option>
+                @endforeach
+            </select>
             <select name="route_id" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
                 <option value="">બધા રૂટ</option>
                 @foreach($routes as $r)
@@ -18,7 +23,10 @@
                 @endforeach
             </select>
         </form>
-        <a href="{{ route('transport.bus-students.print-due-list', request()->all()) }}" target="_blank" class="px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 transition flex items-center gap-1"><i class="lni lni-printer text-xs"></i> પ્રિન્ટ</a>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('transport.bus-students.fee-collection.report', request()->all()) }}" class="px-4 py-2 bg-sky-600 text-white text-sm font-medium rounded-lg hover:bg-sky-700 transition flex items-center gap-1"><i class="lni lni-bar-chart-4 text-xs"></i> વસૂલાત રિપોર્ટ</a>
+            <a href="{{ route('transport.bus-students.print-due-list', request()->all()) }}" target="_blank" class="px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 transition flex items-center gap-1"><i class="lni lni-printer text-xs"></i> પ્રિન્ટ</a>
+        </div>
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -29,6 +37,7 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">ક્રમ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">નામ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">રૂટ</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">કેરી ફોરવર્ડ</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">કુલ ફી</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">ભરેલ ફી</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">બાકી ફી</th>
@@ -40,17 +49,18 @@
                         <td class="px-4 py-3 text-gray-500">{{ $i + 1 }}</td>
                         <td class="px-4 py-3 font-medium text-gray-800">{{ $s->full_name_gu }}</td>
                         <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 bg-teal-50 rounded-md text-xs font-medium text-teal-700">{{ $s->route->route_name }}</span></td>
+                        <td class="px-4 py-3 text-center font-mono {{ $s->carry_forward > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400' }}">{{ $s->carry_forward > 0 ? '₹' . number_format($s->carry_forward, 2) : '—' }}</td>
                         <td class="px-4 py-3 text-center font-mono text-gray-700">₹{{ number_format($s->total_fee, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono text-emerald-600">₹{{ number_format($s->paid_fee, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono {{ $s->due_fee > 0 ? 'text-red-600 font-bold' : 'text-gray-400' }}">₹{{ number_format($s->due_fee, 2) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="6" class="px-4 py-12 text-center text-gray-400">કોઈ ડેટા નથી</td></tr>
+                    <tr><td colspan="7" class="px-4 py-12 text-center text-gray-400">કોઈ ડેટા નથી</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot class="bg-gray-50 border-t-2 border-gray-200">
                     <tr>
-                        <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-700">કુલ:</td>
+                        <td colspan="4" class="px-4 py-3 text-right font-bold text-gray-700">કુલ:</td>
                         <td class="px-4 py-3 text-center font-mono font-bold text-gray-800">₹{{ number_format($grandTotal, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono font-bold text-emerald-700">₹{{ number_format($grandPaid, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono font-bold {{ $grandDue > 0 ? 'text-red-700' : 'text-gray-600' }}">₹{{ number_format($grandDue, 2) }}</td>

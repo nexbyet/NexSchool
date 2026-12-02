@@ -409,6 +409,16 @@ Route::middleware('auth')->group(function () {
         Route::post('bus-students/fee-collection/pay', [BusOnlyStudentController::class, 'collectFee'])->name('bus-students.fee-collection.pay');
         Route::get('bus-students/fee-collection/receipt', [BusOnlyStudentController::class, 'receipt'])->name('bus-students.fee-collection.receipt');
         Route::post('bus-students/fee-collection/history', [BusOnlyStudentController::class, 'history'])->name('bus-students.fee-collection.history');
+        Route::put('bus-students/fee-collection/payment/{id}', [BusOnlyStudentController::class, 'updatePayment'])->name('bus-students.fee-collection.payment.update');
+        Route::delete('bus-students/fee-collection/payment/{id}', [BusOnlyStudentController::class, 'deletePayment'])->name('bus-students.fee-collection.payment.delete');
+        Route::get('bus-students/fee-collection/report', [BusOnlyStudentController::class, 'collectionReport'])->name('bus-students.fee-collection.report');
+        Route::get('bus-students/fee-collection/report/print', [BusOnlyStudentController::class, 'printCollectionReport'])->name('bus-students.fee-collection.report.print');
+        Route::get('bus-students/fee-collection/carry-forward', [BusOnlyStudentController::class, 'carryForwardPage'])->name('bus-students.fee-collection.carry-forward');
+        Route::post('bus-students/fee-collection/carry-forward/preview', [BusOnlyStudentController::class, 'carryForwardPreview'])->name('bus-students.fee-collection.carry-forward.preview');
+        Route::post('bus-students/fee-collection/carry-forward/apply', [BusOnlyStudentController::class, 'carryForwardApply'])->name('bus-students.fee-collection.carry-forward.apply');
+        Route::get('bus-students/import', [BusOnlyStudentController::class, 'importView'])->name('bus-students.import');
+        Route::get('bus-students/import/demo', [BusOnlyStudentController::class, 'importDemo'])->name('bus-students.import.demo');
+        Route::post('bus-students/import', [BusOnlyStudentController::class, 'import'])->name('bus-students.import.store');
         Route::get('bus-students', [BusOnlyStudentController::class, 'index'])->name('bus-students.index');
         Route::get('bus-students/{busOnlyStudent}', [BusOnlyStudentController::class, 'show'])->name('bus-students.show');
         Route::put('bus-students/{busOnlyStudent}', [BusOnlyStudentController::class, 'update'])->name('bus-students.update');

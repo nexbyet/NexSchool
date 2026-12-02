@@ -32,7 +32,17 @@
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid #000; padding: 2px 1.5px; text-align: center; vertical-align: middle; }
     th { background: #e8e8e8; font-weight: 600; font-size: 7.5pt; }
-    thead tr:first-child th { border-bottom: 2px solid #000; }
+    thead tr.page-head-row > th,
+    thead tr.page-info-row > th {
+        border: none;
+        background: transparent;
+        padding: 0;
+        text-align: left;
+        font-weight: 400;
+        font-size: 9pt;
+    }
+    thead tr.page-head-row > th { padding-bottom: 4px; }
+    thead tr:nth-child(3) th { border-bottom: 2px solid #000; }
     td { font-size: 7.5pt; }
     td.name-cell { text-align: left; padding-left: 4px; font-size: 9pt; width: 36mm; }
     td.sr-cell { font-size: 7.5pt; width: 5mm; }
@@ -86,36 +96,40 @@
     <button class="btn btn-outline" onclick="window.open('{{ route('attendance-register.summary') }}?standard_id={{ $data['standard_id'] }}&class_id={{ $data['class_id'] }}&month={{ $data['month'] }}&year={{ $data['year'] }}&academic_year_id={{ $data['academic_year_id'] }}&lang={{ $lang }}&type={{ $type }}&page=back', '_blank')">📄 {{ $lang === 'gu' ? 'બેક પેજ પ્રિન્ટ' : 'Back Page Print' }}</button>
 </div>
 
-{{-- Header --}}
-<div class="header">
-    <div class="header-top">
-        @if($school && $school->logo)
-            <img src="{{ asset('storage/' . $school->logo) }}" alt="Logo" class="logo">
-        @endif
-        <div>
-            <div class="school-name">
-                {{ $lang === 'gu' ? ($school->school_name_gu ?? '') : ($school->school_name_en ?? '') }}
-            </div>
-            <div class="school-addr">{{ $school->address ?? '' }}</div>
-        </div>
-    </div>
-    <div class="header-line"></div>
-    <div style="font-size:10.5pt;font-weight:700;margin-top:2px">
-        {{ $lang === 'gu' ? 'હાજરી પત્રક' : 'ATTENDANCE REGISTER' }} — {{ $monthName }} {{ $data['year'] }}
-    </div>
-</div>
-
-{{-- Info row --}}
-<div class="title-row">
-    <span>📚 {{ $lang === 'gu' ? 'ધોરણ' : 'Standard' }}: <strong>{{ $standard->name }}</strong></span>
-    <span>🏫 {{ $lang === 'gu' ? 'વર્ગ' : 'Class' }}: <strong>{{ $class->name }}</strong></span>
-    <span>👤 {{ $lang === 'gu' ? 'વર્ગ શિક્ષક' : 'Class Teacher' }}: <strong>{{ $classTeacher?->teacher?->name ?? '______________' }}</strong></span>
-    <span>👥 {{ $lang === 'gu' ? 'કુલ' : 'Total' }}: <strong>{{ $studentCount }}</strong></span>
-</div>
-
-{{-- Table --}}
+{{-- Table — the school header lives inside <thead> so browsers repeat it on every printed page --}}
 <table>
     <thead>
+        <tr class="page-head-row">
+            <th colspan="{{ $daysInMonth + 8 }}">
+                <div class="header">
+                    <div class="header-top">
+                        @if($school && $school->logo)
+                            <img src="{{ asset('storage/' . $school->logo) }}" alt="Logo" class="logo">
+                        @endif
+                        <div>
+                            <div class="school-name">
+                                {{ $lang === 'gu' ? ($school->school_name_gu ?? '') : ($school->school_name_en ?? '') }}
+                            </div>
+                            <div class="school-addr">{{ $school->address ?? '' }}</div>
+                        </div>
+                    </div>
+                    <div class="header-line"></div>
+                    <div style="font-size:10.5pt;font-weight:700;margin-top:2px">
+                        {{ $lang === 'gu' ? 'હાજરી પત્રક' : 'ATTENDANCE REGISTER' }} — {{ $monthName }} {{ $data['year'] }}
+                    </div>
+                </div>
+            </th>
+        </tr>
+        <tr class="page-info-row">
+            <th colspan="{{ $daysInMonth + 8 }}">
+                <div class="title-row">
+                    <span>📚 {{ $lang === 'gu' ? 'ધોરણ' : 'Standard' }}: <strong>{{ $standard->name }}</strong></span>
+                    <span>🏫 {{ $lang === 'gu' ? 'વર્ગ' : 'Class' }}: <strong>{{ $class->name }}</strong></span>
+                    <span>👤 {{ $lang === 'gu' ? 'વર્ગ શિક્ષક' : 'Class Teacher' }}: <strong>{{ $classTeacher?->teacher?->name ?? '______________' }}</strong></span>
+                    <span>👥 {{ $lang === 'gu' ? 'કુલ' : 'Total' }}: <strong>{{ $studentCount }}</strong></span>
+                </div>
+            </th>
+        </tr>
         <tr>
             <th class="sr-cell" rowspan="2">{{ $lang === 'gu' ? 'ક્રમ' : 'Sr' }}</th>
             <th class="gr-cell" rowspan="2">{{ $lang === 'gu' ? 'GR નં' : 'GR No' }}</th>

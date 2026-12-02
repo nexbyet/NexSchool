@@ -3,14 +3,22 @@
 @section('content')
 <div class="p-4 md:p-6">
     <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-6 mb-6">
-        <div class="relative z-10 flex items-center justify-between">
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold text-white">બસ વિદ્યાર્થીઓ</h1>
                 <p class="text-emerald-200 mt-1 text-sm">બીજી શાળાના વિદ્યાર્થીઓ કે જે ફક્ત બસ સેવા વાપરે છે</p>
             </div>
-            <button onclick="openModal()" class="px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2 backdrop-blur-sm">
-                <i class="lni lni-plus text-base"></i> નવો વિદ્યાર્થી
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('transport.bus-students.import') }}" class="px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2 backdrop-blur-sm">
+                    <i class="lni lni-upload-1 text-base"></i> Excel Import
+                </a>
+                <a href="{{ route('transport.bus-students.fee-collection.carry-forward') }}" class="px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2 backdrop-blur-sm">
+                    <i class="lni lni-reload text-base"></i> વર્ષ કેરી ફોરવર્ડ
+                </a>
+                <button onclick="openModal()" class="px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2 backdrop-blur-sm">
+                    <i class="lni lni-plus text-base"></i> નવો વિદ્યાર્થી
+                </button>
+            </div>
         </div>
         <div class="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4"></div>
         <div class="absolute bottom-0 left-1/4 w-24 h-24 bg-white/5 rounded-full translate-y-1/2"></div>
@@ -291,6 +299,7 @@ function payFee(id, name) {
     document.getElementById('fee-student-name').textContent = name;
     document.getElementById('fee-form').reset();
     document.getElementById('fee_amount').value = '';
+    document.getElementById('fee_date').value = '{{ now()->format("d/m/Y") }}';
     const m = document.getElementById('fee-modal');
     m.classList.remove('hidden');
     requestAnimationFrame(() => m.style.opacity = '1');
@@ -308,7 +317,15 @@ document.getElementById('fee-form').addEventListener('submit', function(e) {
     })
     .then(res => { if (!res.ok) return res.json().then(e => { throw e; }); return res.json(); })
     .then(res => {
-        if (res.success) { NexSchool.alert.success(res.message); closeFeeModal(); setTimeout(() => loadStudents(), 400); }
+        if (res.success) {
+            NexSchool.alert.success(res.message);
+            const sid = document.getElementById('fee_student_id').value;
+            if (res.payment_id) {
+                window.open('{{ route("transport.bus-students.fee-collection.receipt") }}?payment_id=' + res.payment_id + '&student_id=' + sid, '_blank');
+            }
+            closeFeeModal();
+            setTimeout(() => loadStudents(), 400);
+        }
         else { NexSchool.alert.danger(res.message || 'ભૂલ'); }
     })
     .catch(err => {

@@ -57,6 +57,10 @@
         <div class="rcpt-title">બસ ફી — રસીદ @if($payment->semester)(સત્ર {{ $payment->semester }})@endif</div>
 
         <table class="info-table">
+            <tr><td class="lbl">રસીદ નં</td><td><strong>{{ $payment->receipt_number ?: '—' }}</strong></td></tr>
+            @if($payment->academicYear)
+            <tr><td class="lbl">વર્ષ</td><td>{{ $payment->academicYear->year }}</td></tr>
+            @endif
             <tr><td class="lbl">નામ</td><td class="font-bold">{{ $student->full_name_gu }}</td></tr>
             @if($student->standard_label)
             <tr><td class="lbl">ધોરણ</td><td>{{ $student->standard_label }}</td></tr>
@@ -78,11 +82,14 @@
         </div>
 
         @php
-            $allPaid = (float) \App\Models\BusOnlyFeePayment::where('bus_only_student_id', $student->id)->sum('amount');
-            $totalFee = (float) $student->fee_sem1 + (float) $student->fee_sem2;
+            $allPaid = $fee ? (float) $fee->payments()->sum('amount') : (float) \App\Models\BusOnlyFeePayment::where('bus_only_student_id', $student->id)->sum('amount');
+            $totalFee = $fee ? $fee->total_fee : ((float) $student->fee_sem1 + (float) $student->fee_sem2);
             $dueAmt = max(0, $totalFee - $allPaid);
         @endphp
         <div class="fee-box" style="background:#f9fafb;">
+            @if($fee && (float) $fee->carry_forward_amount > 0)
+            <div class="row"><span class="lbl">કેરી ફોરવર્ડ</span><span class="val">₹{{ number_format($fee->carry_forward_amount, 2) }}</span></div>
+            @endif
             <div class="row"><span class="lbl">કુલ ફી</span><span class="val">₹{{ number_format($totalFee, 2) }}</span></div>
             <div class="row"><span class="lbl">ચૂકવેલ (કુલ)</span><span class="val" style="color:#059669;">₹{{ number_format($allPaid, 2) }}</span></div>
             <hr style="border:none;border-top:1px solid #d1d5db;margin:3px 0;">

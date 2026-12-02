@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class BusOnlyFeePayment extends Model
 {
     protected $fillable = [
-        'bus_only_student_id', 'semester', 'amount',
-        'payment_date', 'payment_method', 'reference_number', 'notes',
+        'bus_only_student_id', 'bus_only_student_fee_id', 'academic_year_id',
+        'semester', 'receipt_number', 'amount',
+        'payment_date', 'payment_method', 'reference_number', 'notes', 'received_by',
     ];
 
     protected function casts(): array
@@ -21,5 +22,20 @@ class BusOnlyFeePayment extends Model
     public function student()
     {
         return $this->belongsTo(BusOnlyStudent::class, 'bus_only_student_id');
+    }
+
+    public function studentFee()
+    {
+        return $this->belongsTo(BusOnlyStudentFee::class, 'bus_only_student_fee_id');
+    }
+
+    public function academicYear()
+    {
+        return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function receiver()
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 }

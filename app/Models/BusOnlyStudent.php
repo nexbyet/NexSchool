@@ -21,6 +21,16 @@ class BusOnlyStudent extends Model
         return $this->hasMany(BusOnlyFeePayment::class);
     }
 
+    public function fees()
+    {
+        return $this->hasMany(BusOnlyStudentFee::class);
+    }
+
+    public function feeForYear($academicYearId)
+    {
+        return $this->fees()->where('academic_year_id', $academicYearId)->first();
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', 'active');

@@ -32,12 +32,16 @@
 <div class="header">
     <div class="school-name">{{ $school->school_name_gu ?? $school->school_name_en ?? 'શાળા' }}</div>
     <div class="title">બસ વિદ્યાર્થી — બાકી ફી યાદી</div>
-    @if($request->route_id)
-    @php $rt = \App\Models\Route::find($request->route_id); @endphp
-    <div class="subtitle">રૂટ: {{ $rt?->route_name ?? '—' }} / {{ now()->format('d/m/Y') }}</div>
-    @else
-    <div class="subtitle">બધા રૂટ / {{ now()->format('d/m/Y') }}</div>
-    @endif
+    <div class="subtitle">
+        @if($year) વર્ષ: {{ $year->year }} @endif
+        @if($request->route_id)
+            @php $rt = \App\Models\Route::find($request->route_id); @endphp
+            / રૂટ: {{ $rt?->route_name ?? '—' }}
+        @else
+            / બધા રૂટ
+        @endif
+        / {{ now()->format('d/m/Y') }}
+    </div>
 </div>
 <table>
     <thead>
@@ -45,6 +49,7 @@
             <th style="width:8mm">ક્રમ</th>
             <th class="text-left">નામ</th>
             <th style="width:20mm">રૂટ</th>
+            <th style="width:20mm">કેરી ફોરવર્ડ</th>
             <th style="width:22mm">કુલ ફી</th>
             <th style="width:22mm">ભરેલ</th>
             <th style="width:22mm">બાકી</th>
@@ -56,6 +61,7 @@
             <td>{{ $i + 1 }}</td>
             <td class="text-left">{{ $s->full_name_gu }}</td>
             <td>{{ $s->route->route_name }}</td>
+            <td>{{ $s->carry_forward > 0 ? '₹' . number_format($s->carry_forward, 0) : '—' }}</td>
             <td>₹{{ number_format($s->total_fee, 0) }}</td>
             <td class="bg-green">₹{{ number_format($s->paid_fee, 0) }}</td>
             <td class="{{ $s->due_fee > 0 ? 'bg-red' : '' }}">₹{{ number_format($s->due_fee, 0) }}</td>
@@ -64,7 +70,7 @@
     </tbody>
     <tfoot>
         <tr class="tfoot">
-            <td colspan="3" class="text-right">કુલ:</td>
+            <td colspan="4" class="text-right">કુલ:</td>
             <td>₹{{ number_format($grandTotal, 0) }}</td>
             <td class="bg-green">₹{{ number_format($grandPaid, 0) }}</td>
             <td class="{{ $grandDue > 0 ? 'bg-red' : '' }}">₹{{ number_format($grandDue, 0) }}</td>
