@@ -88,7 +88,7 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">વિદ્યાર્થી</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">ધોરણ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">રૂટ</th>
-                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">સત્ર</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">ફી વિભાગ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">પદ્ધતિ</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 text-xs uppercase">રકમ</th>
                     </tr>
@@ -105,7 +105,7 @@
                         <td class="px-4 py-3 font-medium text-gray-800">{{ $p->student->full_name_gu ?? '—' }}</td>
                         <td class="px-4 py-3 text-gray-600">{{ $p->student->standard_label ?? '—' }}</td>
                         <td class="px-4 py-3 text-gray-600">{{ $p->student->route->route_name ?? '—' }}</td>
-                        <td class="px-4 py-3 text-center">સત્ર {{ $p->semester }}</td>
+                        <td class="px-4 py-3 text-center">{{ $p->component_label }}</td>
                         <td class="px-4 py-3">{{ $methodLabels[$p->payment_method] ?? $p->payment_method }}</td>
                         <td class="px-4 py-3 text-right font-mono font-semibold text-emerald-700">₹{{ number_format($p->amount, 2) }}</td>
                     </tr>

@@ -68,17 +68,72 @@ class BusOnlyStudentController extends Controller
         return 'BUS' . str_pad((string) ($max + 1), 5, '0', STR_PAD_LEFT);
     }
 
-    private function createPayment(array $data, BusOnlyStudent $student, int $yearId): BusOnlyFeePayment
+    private function componentLabels(): array
     {
+        return [
+            'sem1' => 'સત્ર 1',
+            'sem2' => 'સત્ર 2',
+            'carry_forward' => 'કેરી ફોરવર્ડ',
+        ];
+    }
+
+    private function componentFee(BusOnlyStudentFee $fee, string $component): float
+    {
+        return match ($component) {
+            'sem1' => (float) $fee->fee_sem1,
+            'sem2' => (float) $fee->fee_sem2,
+            'carry_forward' => (float) $fee->carry_forward_amount,
+            default => 0.0,
+        };
+    }
+
+    private function paymentComponent(BusOnlyFeePayment $payment): string
+    {
+        return $payment->fee_component ?: ((int) $payment->semester === 2 ? 'sem2' : 'sem1');
+    }
+
+    private function semesterFor(string $component): int
+    {
+        return $component === 'sem2' ? 2 : 1;
+    }
+
+    /**
+     * Paid amount per component for a year fee row.
+     * Legacy rows without fee_component fall back to their semester.
+     */
+    private function paidMap(?BusOnlyStudentFee $fee): array
+    {
+        $map = ['sem1' => 0.0, 'sem2' => 0.0, 'carry_forward' => 0.0];
+
+        if (!$fee) {
+            return $map;
+        }
+
+        foreach ($fee->payments()->get() as $payment) {
+            $component = $this->paymentComponent($payment);
+            $map[$component] = ($map[$component] ?? 0) + (float) $payment->amount;
+        }
+
+        return $map;
+    }
+
+    private function createPayment(
+        array $data,
+        BusOnlyStudent $student,
+        int $yearId,
+        string $component,
+        float $amount
+    ): BusOnlyFeePayment {
         $fee = $this->feeRow($student, $yearId);
 
         return BusOnlyFeePayment::create([
             'bus_only_student_id' => $student->id,
             'bus_only_student_fee_id' => $fee?->id,
             'academic_year_id' => $yearId,
-            'semester' => $data['semester'],
+            'semester' => $this->semesterFor($component),
+            'fee_component' => $component,
             'receipt_number' => $this->nextReceiptNumber(),
-            'amount' => $data['amount'],
+            'amount' => $amount,
             'payment_date' => Carbon::createFromFormat('d/m/Y', $data['payment_date'])->format('Y-m-d'),
             'payment_method' => $data['payment_method'],
             'reference_number' => $data['reference_number'] ?? null,
@@ -87,16 +142,54 @@ class BusOnlyStudentController extends Controller
         ]);
     }
 
-    private function paymentValidationRules(): array
+    /**
+     * Normalise + validate the three component amounts.
+     *
+     * @return array{0: array<string,float>, 1: string|null}
+     */
+    private function validateComponentAmounts(?BusOnlyStudentFee $fee, array $rawAmounts): array
     {
-        return [
-            'semester' => 'required|in:1,2',
-            'amount' => 'required|numeric|min:1',
-            'payment_date' => 'required|date_format:d/m/Y',
-            'payment_method' => 'required|in:cash,bank,cheque,online',
-            'reference_number' => 'nullable|string|max:50',
-            'notes' => 'nullable|string|max:500',
-        ];
+        $amounts = [];
+        foreach (array_keys($this->componentLabels()) as $component) {
+            $amounts[$component] = round(max(0, (float) ($rawAmounts[$component] ?? 0)), 2);
+        }
+
+        if (array_sum($amounts) <= 0) {
+            return [$amounts, 'ઓછામાં ઓછી ₹1 રકમ ભરો.'];
+        }
+
+        if (!$fee) {
+            return [$amounts, null];
+        }
+
+        $paid = $this->paidMap($fee);
+
+        $remaining = [];
+        foreach ($amounts as $component => $amount) {
+            $remaining[$component] = max(0, $this->componentFee($fee, $component) - ($paid[$component] ?? 0));
+        }
+
+        $totalRemaining = max(0, $fee->total_fee - array_sum($paid));
+
+        if (array_sum($amounts) > $totalRemaining + 0.01) {
+            return [$amounts, 'બાકી ફી ₹' . number_format($totalRemaining, 2) . ' છે. તેથી વધુ રકમ ભરી શકાય નહીં.'];
+        }
+
+        $labels = $this->componentLabels();
+        foreach ($amounts as $component => $amount) {
+            if ($amount <= 0) {
+                continue;
+            }
+            if ($amount > $remaining[$component] + 0.01) {
+                return [
+                    $amounts,
+                    $labels[$component] . ' માટે બાકી ₹' . number_format($remaining[$component], 2)
+                        . ' છે. તેથી વધુ રકમ ભરી શકાય નહીં.',
+                ];
+            }
+        }
+
+        return [$amounts, null];
     }
 
     // ─── Students ────────────────────────────────────────────────
@@ -137,9 +230,19 @@ class BusOnlyStudentController extends Controller
 
         foreach ($students as $student) {
             $fee = $this->feeRow($student, $yearId);
+            $paidMap = $this->paidMap($fee);
+
             $student->fee_sem1 = (float) ($fee->fee_sem1 ?? $student->fee_sem1);
             $student->fee_sem2 = (float) ($fee->fee_sem2 ?? $student->fee_sem2);
             $student->carry_forward_amount = (float) ($fee->carry_forward_amount ?? 0);
+            $student->paid_sem1 = $paidMap['sem1'];
+            $student->paid_sem2 = $paidMap['sem2'];
+            $student->paid_cf = $paidMap['carry_forward'];
+            $student->due_sem1 = max(0, $student->fee_sem1 - $paidMap['sem1']);
+            $student->due_sem2 = max(0, $student->fee_sem2 - $paidMap['sem2']);
+            $student->due_cf = max(0, $student->carry_forward_amount - $paidMap['carry_forward']);
+            $student->paid_total = array_sum($paidMap);
+            $student->due_total = max(0, $student->fee_sem1 + $student->fee_sem2 + $student->carry_forward_amount - $student->paid_total);
         }
 
         return response()->json([
@@ -255,29 +358,68 @@ class BusOnlyStudentController extends Controller
 
     public function payFee(Request $request)
     {
-        $data = $request->validate(array_merge([
+        return $this->storeCollection($request);
+    }
+
+    /**
+     * Collect one or more fee components (સત્ર 1 / સત્ર 2 / કેરી ફોરવર્ડ) in one go.
+     * Each component gets its own payment row + receipt number, exactly like the
+     * main fee module's multi collection.
+     */
+    private function storeCollection(Request $request)
+    {
+        // Backwards compatible with the old single semester + amount payload.
+        if (!$request->has('amounts') && $request->filled('amount')) {
+            $component = ((int) $request->input('semester')) === 2 ? 'sem2' : 'sem1';
+            $request->merge(['amounts' => [$component => $request->input('amount')]]);
+        }
+
+        $data = $request->validate([
             'bus_only_student_id' => 'required|exists:bus_only_students,id',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-        ], $this->paymentValidationRules()));
+            'payment_date' => 'required|date_format:d/m/Y',
+            'payment_method' => 'required|in:cash,bank,cheque,online',
+            'reference_number' => 'nullable|string|max:50',
+            'notes' => 'nullable|string|max:500',
+            'amounts' => 'required|array|min:1',
+            'amounts.sem1' => 'nullable|numeric|min:0',
+            'amounts.sem2' => 'nullable|numeric|min:0',
+            'amounts.carry_forward' => 'nullable|numeric|min:0',
+        ]);
 
         $student = BusOnlyStudent::findOrFail($data['bus_only_student_id']);
         $yearId = $this->resolveYearId($data['academic_year_id'] ?? null);
         $fee = $this->feeRow($student, $yearId);
 
-        if ($fee && (float) $data['amount'] > $fee->due_amount + 0.01) {
-            return response()->json([
-                'success' => false,
-                'message' => 'બાકી ફી ₹' . number_format($fee->due_amount, 2) . ' છે. તેથી વધુ રકમ ભરી શકાય નહીં.',
-            ], 422);
+        [$amounts, $error] = $this->validateComponentAmounts($fee, $data['amounts']);
+        if ($error) {
+            return response()->json(['success' => false, 'message' => $error], 422);
         }
 
-        $payment = $this->createPayment($data, $student, $yearId);
+        $created = [];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($amounts, $data, $student, $yearId, &$created) {
+            foreach ($amounts as $component => $amount) {
+                if ($amount <= 0) {
+                    continue;
+                }
+                $created[] = $this->createPayment($data, $student, $yearId, $component, $amount);
+            }
+        });
+
+        if (!$created) {
+            return response()->json(['success' => false, 'message' => 'કોઈ ચુકવણી થઈ નથી.'], 422);
+        }
+
+        $receiptNumbers = array_map(fn ($p) => $p->receipt_number, $created);
 
         return response()->json([
             'success' => true,
-            'message' => 'ફી ચુકવણી સફળ (રસીદ ' . $payment->receipt_number . ')',
-            'payment_id' => $payment->id,
-            'receipt_number' => $payment->receipt_number,
+            'message' => 'ફી ચુકવણી સફળ (રસીદ ' . implode(', ', $receiptNumbers) . ')',
+            'payment_ids' => array_map(fn ($p) => $p->id, $created),
+            'receipt_numbers' => $receiptNumbers,
+            'payment_id' => $created[0]->id,
+            'receipt_number' => $receiptNumbers[0],
+            'total' => array_sum($amounts),
         ]);
     }
 
@@ -315,8 +457,12 @@ class BusOnlyStudentController extends Controller
 
         $students = $query->orderBy('full_name_gu')->get()->map(function ($s) use ($yearId) {
             $fee = $this->feeRow($s, $yearId);
-            $paid = $fee ? (float) $fee->payments()->sum('amount') : 0;
+            $paidMap = $this->paidMap($fee);
+            $paid = array_sum($paidMap);
             $total = $fee ? $fee->total_fee : 0;
+            $feeSem1 = (float) ($fee->fee_sem1 ?? 0);
+            $feeSem2 = (float) ($fee->fee_sem2 ?? 0);
+            $feeCf = (float) ($fee->carry_forward_amount ?? 0);
 
             return [
                 'id' => $s->id,
@@ -325,12 +471,18 @@ class BusOnlyStudentController extends Controller
                 'gaam' => $s->gaam,
                 'mobile' => $s->mobile,
                 'route' => $s->route->route_name ?? '',
-                'fee_sem1' => (float) ($fee->fee_sem1 ?? 0),
-                'fee_sem2' => (float) ($fee->fee_sem2 ?? 0),
-                'carry_forward' => (float) ($fee->carry_forward_amount ?? 0),
+                'fee_sem1' => $feeSem1,
+                'fee_sem2' => $feeSem2,
+                'carry_forward' => $feeCf,
                 'total' => $total,
                 'paid' => $paid,
                 'due' => max(0, $total - $paid),
+                'paid_sem1' => $paidMap['sem1'],
+                'paid_sem2' => $paidMap['sem2'],
+                'paid_cf' => $paidMap['carry_forward'],
+                'due_sem1' => max(0, $feeSem1 - $paidMap['sem1']),
+                'due_sem2' => max(0, $feeSem2 - $paidMap['sem2']),
+                'due_cf' => max(0, $feeCf - $paidMap['carry_forward']),
             ];
         });
 
@@ -350,30 +502,7 @@ class BusOnlyStudentController extends Controller
 
     public function collectFee(Request $request)
     {
-        $data = $request->validate(array_merge([
-            'bus_only_student_id' => 'required|exists:bus_only_students,id',
-            'academic_year_id' => 'nullable|exists:academic_years,id',
-        ], $this->paymentValidationRules()));
-
-        $student = BusOnlyStudent::findOrFail($data['bus_only_student_id']);
-        $yearId = $this->resolveYearId($data['academic_year_id'] ?? null);
-        $fee = $this->feeRow($student, $yearId);
-
-        if ($fee && (float) $data['amount'] > $fee->due_amount + 0.01) {
-            return response()->json([
-                'success' => false,
-                'message' => 'બાકી ફી ₹' . number_format($fee->due_amount, 2) . ' છે. તેથી વધુ રકમ ભરી શકાય નહીં.',
-            ], 422);
-        }
-
-        $payment = $this->createPayment($data, $student, $yearId);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'ફી ચુકવણી સફળ (રસીદ ' . $payment->receipt_number . ')',
-            'payment_id' => $payment->id,
-            'receipt_number' => $payment->receipt_number,
-        ]);
+        return $this->storeCollection($request);
     }
 
     public function updatePayment(Request $request, $id)
@@ -393,15 +522,33 @@ class BusOnlyStudentController extends Controller
 
         $fee = $payment->studentFee;
         if ($fee) {
+            $component = $this->paymentComponent($payment);
+
             $otherPaid = (float) BusOnlyFeePayment::where('bus_only_student_fee_id', $fee->id)
                 ->where('id', '!=', $payment->id)
                 ->sum('amount');
             $maxAllowed = max(0, $fee->total_fee - $otherPaid);
 
+            $componentOtherPaid = 0.0;
+            foreach ($fee->payments()->where('id', '!=', $payment->id)->get() as $other) {
+                if ($this->paymentComponent($other) === $component) {
+                    $componentOtherPaid += (float) $other->amount;
+                }
+            }
+            $componentMax = max(0, $this->componentFee($fee, $component) - $componentOtherPaid);
+
             if ((float) $data['amount'] > $maxAllowed + 0.01) {
                 return response()->json([
                     'success' => false,
                     'message' => 'આ વર્ષની ફી માટે વધુમાં વધુ ₹' . number_format($maxAllowed, 2) . ' જ વસૂલી શકાય.',
+                ], 422);
+            }
+
+            if ((float) $data['amount'] > $componentMax + 0.01) {
+                $labels = $this->componentLabels();
+                return response()->json([
+                    'success' => false,
+                    'message' => $labels[$component] . ' માટે વધુમાં વધુ ₹' . number_format($componentMax, 2) . ' જ વસૂલી શકાય.',
                 ], 422);
             }
         }
@@ -429,11 +576,13 @@ class BusOnlyStudentController extends Controller
 
         $receipt = $payment->receipt_number;
         $amount = (float) $payment->amount;
+        $labels = $this->componentLabels();
+        $componentLabel = $labels[$this->paymentComponent($payment)] ?? '';
         $payment->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'ચુકવણી કાઢી નાખી. રસીદ ' . ($receipt ?: '-') . ' (₹' . number_format($amount, 2) . ') હવે બાકી ફીમાં પરત આવશે.',
+            'message' => $componentLabel . ' ની ચુકવણી કાઢી નાખી. રસીદ ' . ($receipt ?: '-') . ' (₹' . number_format($amount, 2) . ') હવે બાકી ફીમાં પરત આવશે.',
         ]);
     }
 
@@ -461,10 +610,15 @@ class BusOnlyStudentController extends Controller
         $payments = $query->orderByDesc('payment_date')->orderByDesc('id')->get()
             ->map(function ($p) {
                 $methodLabels = ['cash' => 'રોકડા', 'bank' => 'બેંક', 'cheque' => 'ચેક', 'online' => 'ઓનલાઇન'];
+                $component = $this->paymentComponent($p);
+                $componentLabels = $this->componentLabels();
+
                 return [
                     'id' => $p->id,
                     'receipt_number' => $p->receipt_number,
                     'semester' => $p->semester,
+                    'component' => $component,
+                    'component_label' => $componentLabels[$component] ?? '',
                     'amount' => (float) $p->amount,
                     'payment_date' => $p->payment_date ? $p->payment_date->format('d/m/Y') : '',
                     'payment_date_raw' => $p->payment_date ? $p->payment_date->format('Y-m-d') : '',
@@ -477,6 +631,7 @@ class BusOnlyStudentController extends Controller
 
         $paid = $payments->sum('amount');
         $total = $fee ? $fee->total_fee : 0;
+        $paidMap = $this->paidMap($fee);
 
         return response()->json([
             'success' => true,
@@ -491,6 +646,9 @@ class BusOnlyStudentController extends Controller
                 'total' => $total,
                 'paid' => $paid,
                 'due' => max(0, $total - $paid),
+                'paid_sem1' => $paidMap['sem1'],
+                'paid_sem2' => $paidMap['sem2'],
+                'paid_cf' => $paidMap['carry_forward'],
             ],
             'payments' => $payments,
         ]);
@@ -498,20 +656,72 @@ class BusOnlyStudentController extends Controller
 
     public function receipt(Request $request)
     {
-        $paymentId = $request->query('payment_id');
         $studentId = $request->query('student_id');
+        $rawIds = $request->query('payment_ids') ?: $request->query('payment_id');
 
-        if (!$paymentId || !$studentId) {
+        if (!$studentId || !$rawIds) {
             abort(404);
         }
 
-        $payment = BusOnlyFeePayment::with('student.route', 'academicYear')->findOrFail($paymentId);
-        $student = BusOnlyStudent::with('route')->findOrFail($studentId);
-        $fee = $payment->studentFee;
+        $ids = collect(explode(',', (string) $rawIds))
+            ->map(fn ($v) => (int) trim($v))
+            ->filter()
+            ->unique()
+            ->values();
 
-        if (!$fee) {
-            $fee = $this->feeRow($student, $payment->academic_year_id, false);
+        if ($ids->isEmpty()) {
+            abort(404);
         }
+
+        $student = BusOnlyStudent::with('route')->findOrFail($studentId);
+
+        $payments = BusOnlyFeePayment::with('academicYear')
+            ->where('bus_only_student_id', $student->id)
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get();
+
+        if ($payments->isEmpty()) {
+            abort(404);
+        }
+
+        $yearId = $payments->first()->academic_year_id;
+        $fee = $payments->first()->studentFee
+            ?: $this->feeRow($student, $yearId, false);
+
+        // One section per fee component (સત્ર 1 / સત્ર 2 / કેરી ફોરવર્ડ).
+        $labels = $this->componentLabels();
+        $paidMap = $this->paidMap($fee);
+        $sections = [];
+
+        foreach ($labels as $component => $label) {
+            $componentPayments = $payments
+                ->filter(fn ($p) => $this->paymentComponent($p) === $component)
+                ->values();
+
+            if ($componentPayments->isEmpty()) {
+                continue;
+            }
+
+            $paidNow = (float) $componentPayments->sum('amount');
+            $componentTotal = $fee ? $this->componentFee($fee, $component) : $paidNow;
+            $totalPaid = (float) ($paidMap[$component] ?? 0);
+
+            $sections[] = [
+                'component' => $component,
+                'label' => $label,
+                'payments' => $componentPayments,
+                'paid_now' => $paidNow,
+                'net_amount' => $componentTotal,
+                'prev_paid' => max(0, $totalPaid - $paidNow),
+                'due' => max(0, $componentTotal - $totalPaid),
+            ];
+        }
+
+        $grandPaidNow = (float) $payments->sum('amount');
+        $grandTotal = $fee ? $fee->total_fee : $grandPaidNow;
+        $grandPaid = array_sum($paidMap);
+        $grandDue = max(0, $grandTotal - $grandPaid);
 
         $school = \App\Models\SchoolSetting::find(1);
 
@@ -539,7 +749,8 @@ class BusOnlyStudentController extends Controller
         };
 
         return view('transport.bus-students.fee-collection.receipt', compact(
-            'payment', 'student', 'school', 'inWords', 'fee'
+            'payments', 'sections', 'student', 'school', 'fee', 'inWords',
+            'grandPaidNow', 'grandTotal', 'grandPaid', 'grandDue'
         ));
     }
 

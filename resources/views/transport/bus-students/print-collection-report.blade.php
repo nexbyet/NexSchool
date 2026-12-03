@@ -68,7 +68,7 @@
             <th class="text-left">વિદ્યાર્થી</th>
             <th style="width:16mm">ધોરણ</th>
             <th style="width:22mm">રૂટ</th>
-            <th style="width:14mm">સત્ર</th>
+            <th style="width:18mm">ફી વિભાગ</th>
             <th style="width:20mm">પદ્ધતિ</th>
             <th style="width:20mm">રકમ</th>
         </tr>
@@ -83,7 +83,7 @@
             <td class="text-left">{{ $p->student->full_name_gu ?? '—' }}</td>
             <td>{{ $p->student->standard_label ?? '—' }}</td>
             <td>{{ $p->student->route->route_name ?? '—' }}</td>
-            <td>{{ $p->semester }}</td>
+            <td>{{ $p->component_label }}</td>
             <td>{{ $methodLabels[$p->payment_method] ?? $p->payment_method }}</td>
             <td class="text-right">₹{{ number_format($p->amount, 0) }}</td>
         </tr>

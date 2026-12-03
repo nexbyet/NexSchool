@@ -164,15 +164,37 @@
             <input type="hidden" id="fee_student_id" name="bus_only_student_id">
             <div class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">સત્ર</label>
-                    <select id="fee_semester" name="semester" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-                        <option value="1">સત્ર 1</option>
-                        <option value="2">સત્ર 2</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">રકમ (₹) <span class="text-red-500">*</span></label>
-                    <input type="number" id="fee_amount" name="amount" step="0.01" min="1" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-medium text-gray-700">ફી વિભાગ પ્રમાણે રકમ (₹)</label>
+                        <button type="button" onclick="fillAllDueQuick()" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1"><i class="lni lni-check-double text-xs"></i> બધું ભરો</button>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 divide-y divide-gray-100">
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">સત્ર 1</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="fee-due-sem1" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="fee_amount_sem1" name="amounts[sem1]" step="0.01" min="0" placeholder="0" oninput="updateFeeTotal()" class="w-28 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">સત્ર 2</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="fee-due-sem2" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="fee_amount_sem2" name="amounts[sem2]" step="0.01" min="0" placeholder="0" oninput="updateFeeTotal()" class="w-28 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">કેરી ફોરવર્ડ</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="fee-due-cf" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="fee_amount_cf" name="amounts[carry_forward]" step="0.01" min="0" placeholder="0" oninput="updateFeeTotal()" class="w-28 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mt-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2">
+                        <span class="text-sm font-medium text-emerald-800">કુલ ભરવાની રકમ</span>
+                        <span class="text-base font-bold text-emerald-700 font-mono" id="fee-total">₹0</span>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">તારીખ</label>
@@ -305,20 +327,59 @@ function deleteStudent(id) {
     }).catch(() => {});
 }
 
+let currentStudents = [];
+
 function payFee(id, name) {
+    const s = currentStudents.find(st => Number(st.id) === Number(id)) || {};
+
     document.getElementById('fee_student_id').value = id;
     document.getElementById('fee-student-name').textContent = name;
     document.getElementById('fee-form').reset();
-    document.getElementById('fee_amount').value = '';
+
+    const dueSem1 = Number(s.due_sem1 || 0);
+    const dueSem2 = Number(s.due_sem2 || 0);
+    const dueCf = Number(s.due_cf || 0);
+
+    document.getElementById('fee-due-sem1').textContent = '₹' + dueSem1.toLocaleString('en-IN');
+    document.getElementById('fee-due-sem2').textContent = '₹' + dueSem2.toLocaleString('en-IN');
+    document.getElementById('fee-due-cf').textContent = '₹' + dueCf.toLocaleString('en-IN');
+
+    document.getElementById('fee_amount_sem1').value = dueSem1 > 0 ? dueSem1 : '';
+    document.getElementById('fee_amount_sem2').value = dueSem2 > 0 ? dueSem2 : '';
+    document.getElementById('fee_amount_cf').value = dueCf > 0 ? dueCf : '';
     document.getElementById('fee_date').value = '{{ now()->format("d/m/Y") }}';
+    updateFeeTotal();
+
     const m = document.getElementById('fee-modal');
     m.classList.remove('hidden');
     requestAnimationFrame(() => m.style.opacity = '1');
 }
 
+function fillAllDueQuick() {
+    document.getElementById('fee_amount_sem1').value = Number(document.getElementById('fee-due-sem1').textContent.replace(/[^\d.]/g, '')) || '';
+    document.getElementById('fee_amount_sem2').value = Number(document.getElementById('fee-due-sem2').textContent.replace(/[^\d.]/g, '')) || '';
+    document.getElementById('fee_amount_cf').value = Number(document.getElementById('fee-due-cf').textContent.replace(/[^\d.]/g, '')) || '';
+    updateFeeTotal();
+}
+
+function updateFeeTotal() {
+    const total = Number(document.getElementById('fee_amount_sem1').value || 0)
+        + Number(document.getElementById('fee_amount_sem2').value || 0)
+        + Number(document.getElementById('fee_amount_cf').value || 0);
+    document.getElementById('fee-total').textContent = '₹' + total.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
 document.getElementById('fee-form').addEventListener('submit', function(e) {
     e.preventDefault();
     const btn = document.getElementById('fee-submit-btn');
+    const total = Number(document.getElementById('fee_amount_sem1').value || 0)
+        + Number(document.getElementById('fee_amount_sem2').value || 0)
+        + Number(document.getElementById('fee_amount_cf').value || 0);
+    if (total <= 0) {
+        NexSchool.alert.danger('ઓછામાં ઓછી ₹1 રકમ ભરો.');
+        return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'સેવ થાય છે...';
     const data = new FormData(this);
@@ -331,8 +392,9 @@ document.getElementById('fee-form').addEventListener('submit', function(e) {
         if (res.success) {
             NexSchool.alert.success(res.message);
             const sid = document.getElementById('fee_student_id').value;
-            if (res.payment_id) {
-                window.open('{{ route("transport.bus-students.fee-collection.receipt") }}?payment_id=' + res.payment_id + '&student_id=' + sid, '_blank');
+            const ids = (res.payment_ids && res.payment_ids.length ? res.payment_ids : [res.payment_id]).join(',');
+            if (ids) {
+                window.open('{{ route("transport.bus-students.fee-collection.receipt") }}?payment_ids=' + ids + '&student_id=' + sid, '_blank');
             }
             closeFeeModal();
             setTimeout(() => loadStudents(), 400);
@@ -355,6 +417,7 @@ function loadStudents() {
     fetch(url, { headers: { 'Accept': 'application/json' } })
     .then(res => res.json())
     .then(data => {
+        currentStudents = data.students || [];
         const tbody = document.getElementById('student-tbody');
         if (!data.students || !data.students.length) {
             tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-12 text-center text-gray-400">કોઈ બસ વિદ્યાર્થી નથી</td></tr>';
@@ -378,6 +441,9 @@ function loadStudents() {
         </tr>`).join('');
     });
 }
+
+// Populate currentStudents so the quick-pay modal can show per-component dues.
+loadStudents();
 </script>
 @endpush
 @endsection

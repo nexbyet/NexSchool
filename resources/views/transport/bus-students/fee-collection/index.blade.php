@@ -93,23 +93,45 @@
         <div class="grid grid-cols-4 gap-2 mb-4 p-3 bg-gray-50 rounded-xl text-center text-xs">
             <div><span class="block text-gray-500">સત્ર 1</span><span class="block font-bold text-gray-800 text-sm" id="pay-sem1">₹0</span></div>
             <div><span class="block text-gray-500">સત્ર 2</span><span class="block font-bold text-gray-800 text-sm" id="pay-sem2">₹0</span></div>
-            <div><span class="block text-gray-500">ચૂકવેલ</span><span class="block font-bold text-emerald-700 text-sm" id="pay-paid">₹0</span></div>
-            <div><span class="block text-gray-500">બાકી</span><span class="block font-bold text-red-700 text-sm" id="pay-due">₹0</span></div>
+            <div><span class="block text-gray-500">કેરી ફોરવર્ડ</span><span class="block font-bold text-amber-700 text-sm" id="pay-cf">₹0</span></div>
+            <div><span class="block text-gray-500">કુલ બાકી</span><span class="block font-bold text-red-700 text-sm" id="pay-due">₹0</span></div>
         </div>
         <form id="payment-form">
             <input type="hidden" id="pay-student-id" name="bus_only_student_id">
             <input type="hidden" id="pay-year-id" name="academic_year_id">
             <div class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">સત્ર <span class="text-red-500">*</span></label>
-                    <select id="pay-semester" name="semester" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-                        <option value="1">સત્ર 1</option>
-                        <option value="2">સત્ર 2</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">રકમ (₹) <span class="text-red-500">*</span></label>
-                    <input type="number" id="pay-amount" name="amount" step="0.01" min="1" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-medium text-gray-700">ફી વિભાગ પ્રમાણે રકમ (₹)</label>
+                        <button type="button" onclick="fillAllDue()" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1"><i class="lni lni-check-double text-xs"></i> બધું ભરો</button>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 divide-y divide-gray-100 bg-white">
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">સત્ર 1</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="due-sem1" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="pay-amount-sem1" name="amounts[sem1]" step="0.01" min="0" value="" placeholder="0" oninput="updatePayTotal()" class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">સત્ર 2</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="due-sem2" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="pay-amount-sem2" name="amounts[sem2]" step="0.01" min="0" value="" placeholder="0" oninput="updatePayTotal()" class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                        <div class="flex items-center gap-3 px-3 py-2.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800">કેરી ફોરવર્ડ</div>
+                                <div class="text-[11px] text-gray-500">બાકી <span id="due-cf" class="font-medium text-gray-600">₹0</span></div>
+                            </div>
+                            <input type="number" id="pay-amount-cf" name="amounts[carry_forward]" step="0.01" min="0" value="" placeholder="0" oninput="updatePayTotal()" class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-right font-mono">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mt-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2">
+                        <span class="text-sm font-medium text-emerald-800">કુલ ભરવાની રકમ</span>
+                        <span class="text-base font-bold text-emerald-700 font-mono" id="pay-total">₹0</span>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">તારીખ</label>
@@ -156,7 +178,7 @@
                         <tr>
                             <th class="px-3 py-2 text-left">રસીદ નં</th>
                             <th class="px-3 py-2 text-left">તારીખ</th>
-                            <th class="px-3 py-2 text-left">સત્ર</th>
+                            <th class="px-3 py-2 text-left">ફી વિભાગ</th>
                             <th class="px-3 py-2 text-right">રકમ</th>
                             <th class="px-3 py-2 text-left">પદ્ધતિ</th>
                             <th class="px-3 py-2 text-left">સંદર્ભ</th>
@@ -183,6 +205,9 @@
         <form id="edit-form">
             <input type="hidden" id="edit-id">
             <div class="space-y-3">
+                <div class="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-xs">
+                    ફી વિભાગ: <span id="edit-component" class="font-semibold text-gray-800">—</span>
+                </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">રકમ (₹) <span class="text-red-500">*</span></label>
                     <input type="number" id="edit-amount" step="0.01" min="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -331,18 +356,37 @@ function openPay(index) {
     document.getElementById('pay-student-info').textContent = (s.standard ? s.standard + ' | ' : '') + (s.route || '') + (s.gaam ? ' | ' + s.gaam : '');
     document.getElementById('pay-sem1').textContent = money(s.fee_sem1);
     document.getElementById('pay-sem2').textContent = money(s.fee_sem2);
-    document.getElementById('pay-paid').textContent = money(s.paid);
+    document.getElementById('pay-cf').textContent = money(s.carry_forward);
     document.getElementById('pay-due').textContent = money(s.due);
 
+    document.getElementById('due-sem1').textContent = money(s.due_sem1);
+    document.getElementById('due-sem2').textContent = money(s.due_sem2);
+    document.getElementById('due-cf').textContent = money(s.due_cf);
+
     document.getElementById('payment-form').reset();
-    document.getElementById('pay-amount').value = s.due > 0 ? s.due : '';
-    document.getElementById('pay-amount').max = s.due > 0 ? s.due : '';
+    document.getElementById('pay-amount-sem1').value = s.due_sem1 > 0 ? s.due_sem1 : '';
+    document.getElementById('pay-amount-sem2').value = s.due_sem2 > 0 ? s.due_sem2 : '';
+    document.getElementById('pay-amount-cf').value = s.due_cf > 0 ? s.due_cf : '';
     document.getElementById('pay-date').value = '{{ now()->format("d/m/Y") }}';
-    document.getElementById('pay-semester').value = '1';
+    updatePayTotal();
 
     const m = document.getElementById('payment-modal');
     m.classList.remove('hidden');
     requestAnimationFrame(() => m.style.opacity = '1');
+}
+
+function fillAllDue() {
+    document.getElementById('pay-amount-sem1').value = Number(document.getElementById('due-sem1').textContent.replace(/[^\d.]/g, '')) || '';
+    document.getElementById('pay-amount-sem2').value = Number(document.getElementById('due-sem2').textContent.replace(/[^\d.]/g, '')) || '';
+    document.getElementById('pay-amount-cf').value = Number(document.getElementById('due-cf').textContent.replace(/[^\d.]/g, '')) || '';
+    updatePayTotal();
+}
+
+function updatePayTotal() {
+    const sem1 = Number(document.getElementById('pay-amount-sem1').value || 0);
+    const sem2 = Number(document.getElementById('pay-amount-sem2').value || 0);
+    const cf = Number(document.getElementById('pay-amount-cf').value || 0);
+    document.getElementById('pay-total').textContent = money(sem1 + sem2 + cf);
 }
 
 function closePayModal() {
@@ -354,6 +398,14 @@ function closePayModal() {
 document.getElementById('payment-form').addEventListener('submit', function(e) {
     e.preventDefault();
     const btn = document.getElementById('pay-submit-btn');
+    const total = Number(document.getElementById('pay-amount-sem1').value || 0)
+        + Number(document.getElementById('pay-amount-sem2').value || 0)
+        + Number(document.getElementById('pay-amount-cf').value || 0);
+    if (total <= 0) {
+        NexSchool.alert.danger('ઓછામાં ઓછી ₹1 રકમ ભરો.');
+        return;
+    }
+
     btn.disabled = true;
     btn.innerHTML = 'સેવ થાય છે...';
     const data = new FormData(this);
@@ -367,7 +419,8 @@ document.getElementById('payment-form').addEventListener('submit', function(e) {
     .then(res => {
         if (res.success) {
             NexSchool.alert.success(res.message);
-            window.open('{{ route("transport.bus-students.fee-collection.receipt") }}?payment_id=' + res.payment_id + '&student_id=' + studentId, '_blank');
+            const ids = (res.payment_ids && res.payment_ids.length ? res.payment_ids : [res.payment_id]).join(',');
+            window.open('{{ route("transport.bus-students.fee-collection.receipt") }}?payment_ids=' + ids + '&student_id=' + studentId, '_blank');
             closePayModal();
             setTimeout(() => loadStudents(), 400);
         } else {
@@ -411,7 +464,7 @@ function showHistory(index) {
             ? currentPayments.map((p, i) => `<tr>
                 <td class="px-3 py-2.5 font-mono">${p.receipt_number || '—'}</td>
                 <td class="px-3 py-2.5 whitespace-nowrap">${p.payment_date}</td>
-                <td class="px-3 py-2.5">સત્ર ${p.semester}</td>
+                <td class="px-3 py-2.5">${p.component_label || ('સત્ર ' + p.semester)}</td>
                 <td class="px-3 py-2.5 text-right font-mono font-semibold text-emerald-700">${money(p.amount)}</td>
                 <td class="px-3 py-2.5">${p.payment_method}</td>
                 <td class="px-3 py-2.5 text-gray-500">${p.reference_number || '—'}</td>
@@ -433,6 +486,7 @@ function closeHistoryModal() {
 function openEdit(index) {
     const p = currentPayments[index];
     document.getElementById('edit-id').value = p.id;
+    document.getElementById('edit-component').textContent = p.component_label || ('સત્ર ' + p.semester);
     document.getElementById('edit-amount').value = p.amount;
     document.getElementById('edit-date').value = p.payment_date;
     document.getElementById('edit-method').value = p.payment_method_raw || 'cash';
