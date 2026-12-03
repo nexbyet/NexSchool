@@ -105,6 +105,16 @@ class BusOnlyStudentController extends Controller
     {
         $routes = Route::where('is_active', true)->orderBy('route_name')->get();
         $students = BusOnlyStudent::with('route')->active()->orderBy('full_name_gu')->get();
+
+        // Show the active year's fee (incl. carry forward) instead of the legacy base columns.
+        $yearId = $this->resolveYearId();
+        foreach ($students as $student) {
+            $fee = $this->feeRow($student, $yearId);
+            $student->fee_sem1 = (float) ($fee->fee_sem1 ?? $student->fee_sem1);
+            $student->fee_sem2 = (float) ($fee->fee_sem2 ?? $student->fee_sem2);
+            $student->carry_forward_amount = (float) ($fee->carry_forward_amount ?? 0);
+        }
+
         return view('transport.bus-students.index', compact('students', 'routes'));
     }
 
@@ -129,6 +139,7 @@ class BusOnlyStudentController extends Controller
             $fee = $this->feeRow($student, $yearId);
             $student->fee_sem1 = (float) ($fee->fee_sem1 ?? $student->fee_sem1);
             $student->fee_sem2 = (float) ($fee->fee_sem2 ?? $student->fee_sem2);
+            $student->carry_forward_amount = (float) ($fee->carry_forward_amount ?? 0);
         }
 
         return response()->json([
@@ -148,7 +159,11 @@ class BusOnlyStudentController extends Controller
             'route_id' => 'required|exists:routes,id',
             'fee_sem1' => 'nullable|numeric|min:0',
             'fee_sem2' => 'nullable|numeric|min:0',
+            'carry_forward_amount' => 'nullable|numeric|min:0',
         ]);
+
+        $carryForward = (float) ($data['carry_forward_amount'] ?? 0);
+        unset($data['carry_forward_amount']);
 
         $data['fee_sem1'] = (float) ($data['fee_sem1'] ?? 0);
         $data['fee_sem2'] = (float) ($data['fee_sem2'] ?? 0);
@@ -157,7 +172,10 @@ class BusOnlyStudentController extends Controller
 
         $yearId = $this->resolveYearId($request->input('academic_year_id'));
         if ($yearId) {
-            $this->feeRow($student, $yearId);
+            $fee = $this->feeRow($student, $yearId);
+            if ($fee && $carryForward > 0) {
+                $fee->update(['carry_forward_amount' => $carryForward]);
+            }
         }
 
         return response()->json([
@@ -170,7 +188,19 @@ class BusOnlyStudentController extends Controller
     public function show(BusOnlyStudent $busOnlyStudent)
     {
         $busOnlyStudent->load('route', 'feePayments');
-        return response()->json($busOnlyStudent);
+
+        $yearId = $this->resolveYearId();
+        $fee = $yearId ? $this->feeRow($busOnlyStudent, $yearId, false) : null;
+
+        $payload = $busOnlyStudent->toArray();
+        $payload['academic_year_id'] = $yearId;
+        $payload['carry_forward_amount'] = (float) ($fee->carry_forward_amount ?? 0);
+        if ($fee) {
+            $payload['fee_sem1'] = (float) $fee->fee_sem1;
+            $payload['fee_sem2'] = (float) $fee->fee_sem2;
+        }
+
+        return response()->json($payload);
     }
 
     public function update(Request $request, BusOnlyStudent $busOnlyStudent)
@@ -183,7 +213,11 @@ class BusOnlyStudentController extends Controller
             'route_id' => 'required|exists:routes,id',
             'fee_sem1' => 'nullable|numeric|min:0',
             'fee_sem2' => 'nullable|numeric|min:0',
+            'carry_forward_amount' => 'nullable|numeric|min:0',
         ]);
+
+        $carryForward = (float) ($data['carry_forward_amount'] ?? 0);
+        unset($data['carry_forward_amount']);
 
         $data['fee_sem1'] = (float) ($data['fee_sem1'] ?? 0);
         $data['fee_sem2'] = (float) ($data['fee_sem2'] ?? 0);
@@ -197,6 +231,7 @@ class BusOnlyStudentController extends Controller
             $fee->update([
                 'fee_sem1' => $data['fee_sem1'],
                 'fee_sem2' => $data['fee_sem2'],
+                'carry_forward_amount' => $carryForward,
             ]);
         }
 
@@ -635,6 +670,8 @@ class BusOnlyStudentController extends Controller
             $paid = $fee ? (float) $fee->payments()->sum('amount') : 0;
             $total = $fee ? $fee->total_fee : 0;
 
+            $s->current_sem1 = (float) ($fee->fee_sem1 ?? 0);
+            $s->current_sem2 = (float) ($fee->fee_sem2 ?? 0);
             $s->total_fee = $total;
             $s->paid_fee = $paid;
             $s->due_fee = max(0, $total - $paid);
@@ -651,12 +688,16 @@ class BusOnlyStudentController extends Controller
 
         $students = $this->dueStudents($yearId, $request->input('route_id'));
 
+        $grandSem1 = $students->sum('current_sem1');
+        $grandSem2 = $students->sum('current_sem2');
+        $grandCarry = $students->sum('carry_forward');
         $grandTotal = $students->sum('total_fee');
         $grandPaid = $students->sum('paid_fee');
         $grandDue = $students->sum('due_fee');
 
         return view('transport.bus-students.due-list', compact(
-            'students', 'routes', 'academicYears', 'yearId', 'grandTotal', 'grandPaid', 'grandDue'
+            'students', 'routes', 'academicYears', 'yearId',
+            'grandSem1', 'grandSem2', 'grandCarry', 'grandTotal', 'grandPaid', 'grandDue'
         ));
     }
 
@@ -667,12 +708,16 @@ class BusOnlyStudentController extends Controller
 
         $school = \App\Models\SchoolSetting::find(1);
         $year = $yearId ? AcademicYear::find($yearId) : null;
+        $grandSem1 = $students->sum('current_sem1');
+        $grandSem2 = $students->sum('current_sem2');
+        $grandCarry = $students->sum('carry_forward');
         $grandTotal = $students->sum('total_fee');
         $grandPaid = $students->sum('paid_fee');
         $grandDue = $students->sum('due_fee');
 
         return view('transport.bus-students.print-due-list', compact(
-            'students', 'school', 'grandTotal', 'grandPaid', 'grandDue', 'request', 'year'
+            'students', 'school', 'year', 'request',
+            'grandSem1', 'grandSem2', 'grandCarry', 'grandTotal', 'grandPaid', 'grandDue'
         ));
     }
 

@@ -49,10 +49,12 @@
             <th style="width:8mm">ક્રમ</th>
             <th class="text-left">નામ</th>
             <th style="width:20mm">રૂટ</th>
+            <th style="width:17mm">સત્ર 1</th>
+            <th style="width:17mm">સત્ર 2</th>
             <th style="width:20mm">કેરી ફોરવર્ડ</th>
-            <th style="width:22mm">કુલ ફી</th>
-            <th style="width:22mm">ભરેલ</th>
-            <th style="width:22mm">બાકી</th>
+            <th style="width:19mm">કુલ ફી</th>
+            <th style="width:17mm">ભરેલ</th>
+            <th style="width:17mm">બાકી</th>
         </tr>
     </thead>
     <tbody>
@@ -61,6 +63,8 @@
             <td>{{ $i + 1 }}</td>
             <td class="text-left">{{ $s->full_name_gu }}</td>
             <td>{{ $s->route->route_name }}</td>
+            <td>₹{{ number_format($s->current_sem1, 0) }}</td>
+            <td>₹{{ number_format($s->current_sem2, 0) }}</td>
             <td>{{ $s->carry_forward > 0 ? '₹' . number_format($s->carry_forward, 0) : '—' }}</td>
             <td>₹{{ number_format($s->total_fee, 0) }}</td>
             <td class="bg-green">₹{{ number_format($s->paid_fee, 0) }}</td>
@@ -70,13 +74,19 @@
     </tbody>
     <tfoot>
         <tr class="tfoot">
-            <td colspan="4" class="text-right">કુલ:</td>
+            <td colspan="3" class="text-right">કુલ:</td>
+            <td>₹{{ number_format($grandSem1, 0) }}</td>
+            <td>₹{{ number_format($grandSem2, 0) }}</td>
+            <td>₹{{ number_format($grandCarry, 0) }}</td>
             <td>₹{{ number_format($grandTotal, 0) }}</td>
             <td class="bg-green">₹{{ number_format($grandPaid, 0) }}</td>
             <td class="{{ $grandDue > 0 ? 'bg-red' : '' }}">₹{{ number_format($grandDue, 0) }}</td>
         </tr>
     </tfoot>
 </table>
+<p style="font-size:8pt;color:#555;margin-top:4px;">
+    કુલ ફી = સત્ર 1 + સત્ર 2 + કેરી ફોરવર્ડ. કેરી ફોરવર્ડ એ આગલા વર્ષ(ો)ની બાકી રહેલી ફી છે.
+</p>
 <div class="footer">
     <span>તારીખ: ___________</span>
     <span>સહી: <span class="sign-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></span>

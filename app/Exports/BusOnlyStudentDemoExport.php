@@ -20,6 +20,7 @@ class BusOnlyStudentDemoExport implements FromArray, WithHeadings, WithStyles
             'route',
             'fee_sem1',
             'fee_sem2',
+            'carry_forward',
         ];
     }
 
@@ -28,19 +29,19 @@ class BusOnlyStudentDemoExport implements FromArray, WithHeadings, WithStyles
         $routeName = Route::where('is_active', true)->orderBy('route_name')->value('route_name') ?? 'રૂટ 1';
 
         return [
-            ['કિરણ પટેલ', 'ધોરણ 5', 'અમદાવાદ', '9876543210', $routeName, 3000, 3000],
-            ['મીના શાહ', 'ધોરણ 7', 'ગાંધીનગર', '9876543211', $routeName, 3500, 3500],
+            ['કિરણ પટેલ', 'ધોરણ 5', 'અમદાવાદ', '9876543210', $routeName, 3000, 3000, 0],
+            ['મીના શાહ', 'ધોરણ 7', 'ગાંધીનગર', '9876543211', $routeName, 3500, 3500, 1500],
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
         $sheet->getStyle('1')->getFont()->setBold(true);
-        $sheet->getStyle('A1:G1')->getFill()
+        $sheet->getStyle('A1:H1')->getFill()
             ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
             ->getStartColor()->setARGB('FFFFF3CD');
 
-        foreach (range('A', 'G') as $col) {
+        foreach (range('A', 'H') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 

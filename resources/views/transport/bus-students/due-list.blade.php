@@ -37,6 +37,8 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">ક્રમ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">નામ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">રૂટ</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">સત્ર 1</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">સત્ર 2</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">કેરી ફોરવર્ડ</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">કુલ ફી</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">ભરેલ ફી</th>
@@ -49,19 +51,24 @@
                         <td class="px-4 py-3 text-gray-500">{{ $i + 1 }}</td>
                         <td class="px-4 py-3 font-medium text-gray-800">{{ $s->full_name_gu }}</td>
                         <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 bg-teal-50 rounded-md text-xs font-medium text-teal-700">{{ $s->route->route_name }}</span></td>
+                        <td class="px-4 py-3 text-center font-mono text-gray-700">₹{{ number_format($s->current_sem1, 2) }}</td>
+                        <td class="px-4 py-3 text-center font-mono text-gray-700">₹{{ number_format($s->current_sem2, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono {{ $s->carry_forward > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400' }}">{{ $s->carry_forward > 0 ? '₹' . number_format($s->carry_forward, 2) : '—' }}</td>
-                        <td class="px-4 py-3 text-center font-mono text-gray-700">₹{{ number_format($s->total_fee, 2) }}</td>
+                        <td class="px-4 py-3 text-center font-mono text-gray-800 font-semibold">₹{{ number_format($s->total_fee, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono text-emerald-600">₹{{ number_format($s->paid_fee, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono {{ $s->due_fee > 0 ? 'text-red-600 font-bold' : 'text-gray-400' }}">₹{{ number_format($s->due_fee, 2) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="7" class="px-4 py-12 text-center text-gray-400">કોઈ ડેટા નથી</td></tr>
+                    <tr><td colspan="9" class="px-4 py-12 text-center text-gray-400">કોઈ ડેટા નથી</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot class="bg-gray-50 border-t-2 border-gray-200">
                     <tr>
-                        <td colspan="4" class="px-4 py-3 text-right font-bold text-gray-700">કુલ:</td>
-                        <td class="px-4 py-3 text-center font-mono font-bold text-gray-800">₹{{ number_format($grandTotal, 2) }}</td>
+                        <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-700">કુલ:</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-gray-800">₹{{ number_format($grandSem1, 2) }}</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-gray-800">₹{{ number_format($grandSem2, 2) }}</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-amber-700">₹{{ number_format($grandCarry, 2) }}</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-gray-900">₹{{ number_format($grandTotal, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono font-bold text-emerald-700">₹{{ number_format($grandPaid, 2) }}</td>
                         <td class="px-4 py-3 text-center font-mono font-bold {{ $grandDue > 0 ? 'text-red-700' : 'text-gray-600' }}">₹{{ number_format($grandDue, 2) }}</td>
                     </tr>
@@ -69,5 +76,8 @@
             </table>
         </div>
     </div>
+    <p class="text-xs text-gray-500 mt-3">
+        કુલ ફી = સત્ર 1 + સત્ર 2 + કેરી ફોરવર્ડ. કેરી ફોરવર્ડ એ આગલા વર્ષ(ો)ની બાકી રહેલી ફી છે.
+    </p>
 </div>
 @endsection

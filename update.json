@@ -1,5 +1,5 @@
 {
-    "version": "1.2.4",
+    "version": "1.2.5",
     "requires": "1.2.3",
     "migrations": [
         "2026_12_02_100000_create_bus_only_student_fees_table",

@@ -56,6 +56,7 @@ class BusOnlyStudentsImport implements ToCollection, WithHeadingRow
                 'route' => 'required|string|max:255',
                 'fee_sem1' => 'nullable|numeric|min:0',
                 'fee_sem2' => 'nullable|numeric|min:0',
+                'carry_forward' => 'nullable|numeric|min:0',
             ]);
 
             if ($validator->fails()) {
@@ -91,6 +92,7 @@ class BusOnlyStudentsImport implements ToCollection, WithHeadingRow
 
             $feeSem1 = (float) ($row['fee_sem1'] !== '' ? $row['fee_sem1'] : 0);
             $feeSem2 = (float) ($row['fee_sem2'] !== '' ? $row['fee_sem2'] : 0);
+            $carryForward = (float) ($row['carry_forward'] !== '' ? $row['carry_forward'] : 0);
 
             try {
                 $student = BusOnlyStudent::create([
@@ -110,7 +112,7 @@ class BusOnlyStudentsImport implements ToCollection, WithHeadingRow
                         'academic_year_id' => $this->academicYearId,
                         'fee_sem1' => $feeSem1,
                         'fee_sem2' => $feeSem2,
-                        'carry_forward_amount' => 0,
+                        'carry_forward_amount' => $carryForward,
                     ]);
                 }
 

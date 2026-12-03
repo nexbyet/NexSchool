@@ -21,11 +21,12 @@
         </h2>
         <ol class="list-decimal list-inside space-y-1.5 text-sm text-amber-900">
             <li><strong>Demo Excel ડાઉનલોડ કરો</strong> — નીચેના બટનથી ફોર્મેટ સમજો.</li>
-            <li><strong>હેડર હરોળ ન બદલો</strong> — કૉલમ નામ એ જ રાખો: <code class="bg-amber-200 px-1 rounded">full_name_gu, standard_label, gaam, mobile, route, fee_sem1, fee_sem2</code>.</li>
+            <li><strong>હેડર હરોળ ન બદલો</strong> — કૉલમ નામ એ જ રાખો: <code class="bg-amber-200 px-1 rounded">full_name_gu, standard_label, gaam, mobile, route, fee_sem1, fee_sem2, carry_forward</code>.</li>
             <li><strong>ફરજિયાત કૉલમ:</strong> <code class="bg-amber-200 px-1 rounded">full_name_gu</code> (નામ) અને <code class="bg-amber-200 px-1 rounded">route</code> (રૂટનું નામ). બાકીના વૈકલ્પિક છે.</li>
             <li><strong>રૂટ:</strong> <code class="bg-amber-200 px-1 rounded">route</code> કૉલમમાં નીચે દેખાતા રૂટના નામ <strong>બરાબર એ જ રીતે</strong> લખો. રૂટ ન મળે તો તે હરોળ અવગણાશે.</li>
             <li><strong>મોબાઇલ:</strong> 10 અંકનો જ લખો (વૈકલ્પિક). ખાલી છોડી શકાય.</li>
             <li><strong>ફી:</strong> <code class="bg-amber-200 px-1 rounded">fee_sem1</code> અને <code class="bg-amber-200 px-1 rounded">fee_sem2</code> માં ફક્ત આંકડા લખો (₹ ચિહ્ન નહીં).</li>
+            <li><strong>કેરી ફોરવર્ડ:</strong> <code class="bg-amber-200 px-1 rounded">carry_forward</code> કૉલમમાં આગલા વર્ષ(ો)ની બાકી ફી લખો (વૈકલ્પિક). ખાલી છોડો તો 0 ગણાશે.</li>
             <li><strong>ડુપ્લિકેટ:</strong> એ જ નામ + મોબાઇલ પહેલેથી હોય તો હરોળ અવગણાશે.</li>
             <li><strong>ફી કયા વર્ષની?</strong> Import કરેલી ફી નીચે પસંદ કરેલા શૈક્ષણિક વર્ષની ગણાશે.</li>
         </ol>

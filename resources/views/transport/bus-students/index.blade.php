@@ -55,6 +55,7 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">મોબાઇલ</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase">રૂટ</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">ફી (Sem1+Sem2)</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">કેરી ફોરવર્ડ</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">સ્થિતિ</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase">ક્રિયા</th>
                     </tr>
@@ -69,6 +70,7 @@
                         <td class="px-4 py-3 font-mono text-gray-600">{{ $s->mobile ?? '—' }}</td>
                         <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 bg-teal-50 rounded-md text-xs font-medium text-teal-700">{{ $s->route->route_name }}</span></td>
                         <td class="px-4 py-3 text-center font-mono text-gray-700">₹{{ number_format($s->fee_sem1, 0) }} + ₹{{ number_format($s->fee_sem2, 0) }}</td>
+                        <td class="px-4 py-3 text-center font-mono {{ $s->carry_forward_amount > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400' }}">{{ $s->carry_forward_amount > 0 ? '₹' . number_format($s->carry_forward_amount, 0) : '—' }}</td>
                         <td class="px-4 py-3 text-center"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i class="lni lni-check-circle-1 text-xs"></i> સક્રિય</span></td>
                         <td class="px-4 py-3 text-center">
                             <div class="flex items-center justify-center gap-1">
@@ -79,7 +81,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="9" class="px-4 py-12 text-center text-gray-400">કોઈ બસ વિદ્યાર્થી નથી</td></tr>
+                    <tr><td colspan="10" class="px-4 py-12 text-center text-gray-400">કોઈ બસ વિદ્યાર્થી નથી</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -133,6 +135,14 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">ફી — સત્ર 2 (₹)</label>
                         <input type="number" id="fee_sem2" name="fee_sem2" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
                     </div>
+                </div>
+                <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                    <label class="block text-sm font-medium text-amber-800 mb-1">કેરી ફોરવર્ડ — આગલા વર્ષની બાકી ફી (₹)</label>
+                    <input type="number" id="carry_forward_amount" name="carry_forward_amount" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+                    <p class="text-xs text-amber-700 mt-1.5">
+                        નવો વિદ્યાર્થી ઉમેરતી વખતે તેની આગલા વર્ષ(ો)ની બાકી ફી હોય તો તે રકમ અહીં લખો.
+                        આ રકમ કુલ ફીમાં ઉમેરાશે અને બાકી ફી યાદીમાં અલગ કોલમમાં દેખાશે.
+                    </p>
                 </div>
             </div>
             <div class="mt-6 flex justify-end gap-3">
@@ -279,6 +289,7 @@ function editStudent(id) {
         document.getElementById('route_id').value = data.route_id || '';
         document.getElementById('fee_sem1').value = data.fee_sem1 || 0;
         document.getElementById('fee_sem2').value = data.fee_sem2 || 0;
+        document.getElementById('carry_forward_amount').value = data.carry_forward_amount || 0;
     });
 }
 
@@ -346,7 +357,7 @@ function loadStudents() {
     .then(data => {
         const tbody = document.getElementById('student-tbody');
         if (!data.students || !data.students.length) {
-            tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-12 text-center text-gray-400">કોઈ બસ વિદ્યાર્થી નથી</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-12 text-center text-gray-400">કોઈ બસ વિદ્યાર્થી નથી</td></tr>';
             return;
         }
         tbody.innerHTML = data.students.map((s, i) => `<tr class="hover:bg-gray-50 transition">
@@ -357,6 +368,7 @@ function loadStudents() {
             <td class="px-4 py-3 font-mono text-gray-600">${s.mobile || '—'}</td>
             <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 bg-teal-50 rounded-md text-xs font-medium text-teal-700">${s.route ? s.route.route_name : ''}</span></td>
             <td class="px-4 py-3 text-center font-mono text-gray-700">₹${Number(s.fee_sem1).toLocaleString()} + ₹${Number(s.fee_sem2).toLocaleString()}</td>
+            <td class="px-4 py-3 text-center font-mono ${Number(s.carry_forward_amount) > 0 ? 'text-amber-700 font-semibold' : 'text-gray-400'}">${Number(s.carry_forward_amount) > 0 ? '₹' + Number(s.carry_forward_amount).toLocaleString() : '—'}</td>
             <td class="px-4 py-3 text-center"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">સક્રિય</span></td>
             <td class="px-4 py-3 text-center"><div class="flex items-center justify-center gap-1">
                 <button onclick="payFee(${s.id},'${s.full_name_gu.replace(/'/g,"\\'")}')" class="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg" title="ફી ભરો"><i class="lni lni-wallet-1"></i></button>
